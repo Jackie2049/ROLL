@@ -486,13 +486,17 @@ def gather_unpadded_input_ids(input_ids: torch.Tensor, attention_mask: torch.Ten
 
 
 def compute_reinforce_return(token_level_rewards: torch.Tensor, gamma: torch.Tensor, lambd: torch.Tensor):
+    # REINFORCE return = discounted cumulative reward. lambd is accepted for API
+    # symmetry with compute_gae_advantage_return but is intentionally unused
+    # (REINFORCE does not apply GAE lambda; a lambda-return would be a separate
+    # estimator). The previous `if t < gen_len else 0.0` was dead code since t
+    # ranges over range(gen_len).
     with torch.no_grad():
         advantages_reversed = []
         gen_len = token_level_rewards.shape[-1]
         cumulative_reward = 0
         for t in reversed(range(gen_len)):
-            local_reward = token_level_rewards[:, t] if t < gen_len else 0.0
-            cumulative_reward = local_reward + gamma * cumulative_reward
+            cumulative_reward = token_level_rewards[:, t] + gamma * cumulative_reward
             advantages_reversed.append(cumulative_reward)
         advantages = torch.stack(advantages_reversed[::-1], dim=1)
         returns = advantages
