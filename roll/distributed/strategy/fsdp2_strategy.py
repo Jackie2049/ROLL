@@ -1674,9 +1674,10 @@ class FSDP2TrainStrategy(FSDP2InferStrategy, TrainStrategy):
                     self.optimizer.zero_grad(set_to_none=True)
 
 
-        # Log cuda memory
-        max_memory_allocated = torch.cuda.memory.max_memory_allocated() / (1024 ** 3)
-        max_memory_reserved = torch.cuda.memory.max_memory_reserved() / (1024 ** 3)
+        # Log device memory via the platform abstraction so this works on
+        # CUDA / NPU / ROCm rather than hardcoding torch.cuda.memory.
+        max_memory_allocated = current_platform.max_memory_allocated() / (1024 ** 3)
+        max_memory_reserved = current_platform.max_memory_reserved() / (1024 ** 3)
         metrics[f"system/max_memory_allocated@max"] = max_memory_allocated
         metrics[f"system/max_memory_reserved@max"] = max_memory_reserved
         return metrics
