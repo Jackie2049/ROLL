@@ -1096,10 +1096,15 @@ def compute_advantage(
 ):
     if response_mask is None:
         response_mask = data.batch["response_mask"][:, 1:]
-    if response_mask.sum() == 0:
+    if response_mask.sum() <= 1:
+        # masked_var divides by (mask_sum - 1) for the Bessel correction, which
+        # is zero (-> NaN) when mask_sum == 1; sum == 0 means no live tokens.
+        # Both cases must skip whitening. Reachable after aggressive sample
+        # masking (max_len_mask + difficulty_mask + error_max_len_clip) leaves
+        # a single valid token in the batch.
         whiten_rewards = False
         whiten_advantages = False
-        logger.info("Warning: domain final_response_mask.sum() == 0! All masked_whiten will be skipped.")
+        logger.info(f"Warning: response_mask.sum()={response_mask.sum().item()} <= 1; skipping masked_whiten.")
 
     # Check OPD config
     is_pure_opd = getattr(pipeline_config, "is_pure_opd", False) if pipeline_config else False
