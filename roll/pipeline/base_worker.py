@@ -92,11 +92,14 @@ class ActorWorker(Worker):
                     ga_steps=self.worker_config.training_args.gradient_accumulation_steps,
                 )
             else:
+                use_prefix_grouper = self.worker_config.strategy_args.strategy_config.get(
+                    "use_prefix_grouper", False
+                )
                 dataloader = data.make_iterator(
                     mini_batch_size=backward_batch_size,
                     epochs=self.pipeline_config.ppo_epochs,
                     seed=self.pipeline_config.seed,
-                    dataloader_kwargs={"shuffle": True},
+                    dataloader_kwargs={"shuffle": not use_prefix_grouper},
                 )
 
             for batch_idx, backward_batch in tqdm(enumerate(dataloader),
