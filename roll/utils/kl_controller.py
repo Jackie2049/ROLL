@@ -11,6 +11,7 @@ class AdaptiveKLController:
 
     def __init__(self, init_kl_coef, target, horizon):
         self.value = init_kl_coef
+        self.init_kl_coef = init_kl_coef
         self.target = target
         self.horizon = horizon
 
@@ -19,6 +20,10 @@ class AdaptiveKLController:
         proportional_error = np.clip(current / target - 1, -0.2, 0.2)
         mult = 1 + proportional_error * n_steps / self.horizon
         self.value *= mult
+        # Clamp to avoid the coefficient drifting to 0 or exploding over long
+        # runs (the OpenRLFL/OpenRLHF reference this controller is based on
+        # applies the same guard). Floor at 10%% of the initial value.
+        self.value = max(self.value, self.init_kl_coef * 0.1)
 
 
 class FixedKLController:
