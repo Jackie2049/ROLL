@@ -53,7 +53,7 @@ class ActorWorker(BaseActorWorker):
         sample_weights = self.compute_sample_weights(data, response_mask)
 
         kl_loss = compute_approx_kl(
-            log_probs=log_probs, log_probs_base=ref_log_probs, action_mask=final_response_mask, kl_penalty="k3"
+            log_probs=log_probs, log_probs_base=ref_log_probs, action_mask=final_response_mask, kl_penalty=self.pipeline_config.kl_loss_penalty
         )
         kl_loss = agg_loss(loss_mat=kl_loss,
                         loss_mask=final_response_mask,
