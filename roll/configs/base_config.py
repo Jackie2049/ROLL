@@ -572,6 +572,12 @@ class PPOConfig(BaseConfig):
         field(default="seq-mean-token-mean", metadata={"help": "Loss aggregation mode"})
     )
     dual_clip_loss: bool = field(default=False, metadata={"help": "Use dual clip loss"})
+    dual_clip_coef: Optional[float] = field(
+        default=None,
+        metadata={"help": "Dual-clip lower-bound coefficient c for the PPO dual-clip term max(-loss, (1-c)*A). "
+                          "When None, defaults to pg_clip (preserving prior behavior where the bound was (1+pg_clip*2)*A). "
+                          "Set explicitly or to pg_clip_high for consistency with asymmetric clip-higher."},
+    )
     enable_reference: bool = field(
         default=False, metadata={"help": "Whether to enable reference cluster for computing ref_log_probs."}
     )

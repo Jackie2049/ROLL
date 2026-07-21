@@ -179,7 +179,7 @@ class ActorPGWorker(ActorWorker):
         surr2 = ratio.clamp(1 - pg_clip_low, 1 + pg_clip_high) * advantages
         loss = -torch.min(surr1, surr2)
         if self.pipeline_config.dual_clip_loss:
-            dual_clip_loss = -torch.max(-loss, (1 + pg_clip * 2) * advantages)
+            dual_clip_loss = -torch.max(-loss, (1 + (self.pipeline_config.dual_clip_coef * 2 if self.pipeline_config.dual_clip_coef is not None else pg_clip * 2)) * advantages)
             loss = torch.where(advantages < 0, dual_clip_loss, loss)
 
 
