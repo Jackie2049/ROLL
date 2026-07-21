@@ -143,6 +143,15 @@ class GeneralValRuleRewardWorker(Worker):
                     score = 1.0
                 else:
                     score = 0.0
+            else:
+                # Unrecognized tag: default to zero so score / format_value /
+                # correct_value are never left unbound (would crash with
+                # UnboundLocalError on first occurrence, or silently reuse the
+                # previous row value on later occurrences).
+                extracted_answer, reward, format_flag, correct_flag = "", 0.0, False, False
+                format_value = 0
+                correct_value = 0
+                score = 0.0
 
             # 存到 scores
             scores.append(score)
@@ -170,7 +179,7 @@ class GeneralValRuleRewardWorker(Worker):
         correct_values = torch.tensor(correct_values, dtype=torch.float16)
 
         token_level_rewards = torch.zeros_like(data.batch["responses"], dtype=torch.float16)
-        response_level_rewards = torch.zeros_like(scores, dtype=torch.float16)
+        response_level_rewards = scores.clone()
         # 5) 将这些张量打包进同一个字典
         output_tensors = {
             "scores": scores,
