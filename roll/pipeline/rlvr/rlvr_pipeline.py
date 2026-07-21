@@ -572,6 +572,18 @@ class RLVRPipeline(BasePipeline):
                 batch.meta_info["loss_mask_keys"] = ['response_mask', 'final_response_mask']
                 batch.non_tensor_batch['sample_uuid'] = np.array([str(uuid.uuid4()) for _ in range(batch.batch.shape[0])], dtype=object)
                 batch.batch["prompt_id"] = torch.arange(batch.batch.batch_size[0], device=batch.batch.device)
+                # PG MVP: cache use_pg and dp_size for later guards
+                use_pg = self.pipeline_config.actor_train.strategy_args.strategy_config.get(
+                    "use_prefix_grouper", False
+                )
+                dp_size = self.actor_train.dp_size
+                # Construct continuous prefix_group_id (G=2 runs) for PrefixGrouper
+                g = self.pipeline_config.actor_train.strategy_args.strategy_config.get(
+                    "prefix_grouper_group_size", 2
+                )
+                batch.batch["prefix_group_id"] = torch.arange(
+                    batch.batch.batch_size[0], device=batch.batch.device
+                ) // g
 
                 with Timer(name="cal_ref_log_probs", logger=None) as cal_ref_log_probs_timer, \
                         tracer.start_as_current_span("ref_log_probs"):
@@ -623,7 +635,8 @@ class RLVRPipeline(BasePipeline):
                         values_refs: List[ray.ObjectRef] = self.critic.compute_values(batch, blocking=False)
 
                     if self.pipeline_config.enable_old_logprobs_recompute:
-                        batch_balance(batch, dp_size=self.actor_train.dp_size, minibatch_size=len(batch))
+                        if not (use_pg and dp_size == 1):
+                            batch_balance(batch, dp_size=self.actor_train.dp_size, minibatch_size=len(batch))
                         if self.pipeline_config.actor_train.use_dynamic_batching_in_infer:
                             batch, dynamic_batching_metrics = dynamic_batching_shard(
                                 batch,
@@ -772,12 +785,17 @@ class RLVRPipeline(BasePipeline):
                     with actor_train_timer:
                         # implement critic warmup
                         if self.pipeline_config.critic_warmup <= global_step:
-                            # Reorder data for DP rank load balancing
-                            batch_balance_metrics = batch_balance(batch, dp_size=self.actor_train.dp_size,
-                                minibatch_size=self.pipeline_config.actor_train.training_args.per_device_train_batch_size
-                                * self.pipeline_config.actor_train.training_args.gradient_accumulation_steps
-                                * self.actor_train.dp_size, logging_prefix="global_seqlen/actor_train")
-                            metrics_mgr.add_metrics(batch_balance_metrics)
+                            # PG MVP: skip batch_balance when use_prefix_grouper + dp_size=1
+                            use_pg = self.pipeline_config.actor_train.strategy_args.strategy_config.get(
+                                "use_prefix_grouper", False
+                            )
+                            dp_size = self.actor_train.dp_size
+                            if not (use_pg and dp_size == 1):
+                                batch_balance_metrics = batch_balance(batch, dp_size=dp_size,
+                                    minibatch_size=self.pipeline_config.actor_train.training_args.per_device_train_batch_size
+                                    * self.pipeline_config.actor_train.training_args.gradient_accumulation_steps
+                                    * dp_size, logging_prefix="global_seqlen/actor_train")
+                                metrics_mgr.add_metrics(batch_balance_metrics)
                             # update actor
                             if self.pipeline_config.actor_train.use_dynamic_batching_in_train:
                                 batch, dynamic_batching_metrics = dynamic_batching_shard(

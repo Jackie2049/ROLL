@@ -1330,6 +1330,7 @@ def postprocess_generate(
             prompt_id.squeeze().unsqueeze(1).repeat(1, num_return_sequences).view(output_batch_size, -1).squeeze(-1)
         )
         batch["prompt_id"] = prompt_id
+        batch["prefix_group_id"] = prompt_id.clone()
     if logprobs is not None:
         batch["infer_logprobs"] = logprobs
     if new_routed_experts is not None:
