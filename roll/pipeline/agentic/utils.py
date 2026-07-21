@@ -109,7 +109,7 @@ def agentic_reward_norm(batch: "DataProto", reward_normalization: RewardNormaliz
     if norm_mean_type == "batch":
         batch_mean = all_scores.mean()
     if norm_std_type == "batch":
-        batch_std = all_scores.std()
+        batch_std = all_scores.std(unbiased=False)
 
     batch_list = []
     batch_grouped: Dict[str, DataProto] = {"default": batch}
@@ -130,7 +130,7 @@ def agentic_reward_norm(batch: "DataProto", reward_normalization: RewardNormaliz
         if norm_std_type == "batch":
             reward_std = batch_std
         elif norm_std_type == "group":
-            reward_std = scores_float.std()
+            reward_std = scores_float.std(unbiased=False)
         else:
             reward_std = None
 

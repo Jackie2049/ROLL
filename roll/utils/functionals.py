@@ -581,9 +581,9 @@ def reward_norm(
         reward_mean = 0.0
     # 标准差计算
     if norm_std_type == "batch":
-        reward_std = response_level_rewards.std()
+        reward_std = response_level_rewards.std(unbiased=False)
     elif norm_std_type == "group":
-        reward_std = torch.std(reshape_reward, dim=-1, keepdim=True)
+        reward_std = torch.std(reshape_reward, dim=-1, keepdim=True, unbiased=False)
     elif norm_std_type == "running":
         reward_std = running.std
     # 选择基础奖励值
@@ -1413,9 +1413,9 @@ def group_reward_norm(data: "DataProto", n_sample=-1, div_std=True, div_std_glob
     reshape_reward = reshape_reward - reshape_reward.mean(dim=-1, keepdim=True)
     if div_std:
         if not div_std_global:
-            reshape_reward = reshape_reward / (torch.std(reshape_reward, dim=-1, keepdim=True) + 1e-6)
+            reshape_reward = reshape_reward / (torch.std(reshape_reward, dim=-1, keepdim=True, unbiased=False) + 1e-6)
         else:
-            reshape_reward = reshape_reward / (torch.std(reshape_reward) + 1e-6)
+            reshape_reward = reshape_reward / (torch.std(reshape_reward, unbiased=False) + 1e-6)
     data.batch["response_level_rewards"] = reshape_reward.reshape(*response_level_rewards.size())
     return data
 
