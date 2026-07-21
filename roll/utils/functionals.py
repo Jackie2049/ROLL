@@ -362,8 +362,13 @@ def masked_normalize(tensor: torch.Tensor, mask: torch.Tensor, dim: int = 1, eps
 
 
 def masked_whiten(values: torch.Tensor, mask: torch.Tensor, shift_mean: bool = True):
-    """Whiten values with masked values."""
-    mean, var = masked_mean(values, mask), masked_var(values, mask)
+    """Whiten values with masked values.
+
+    Uses population variance (unbiased=False) for consistency with
+    RunningMoments.update (which uses torch.var_mean(unbiased=False)) and with
+    the reward_norm population std convention.
+    """
+    mean, var = masked_mean(values, mask), masked_var(values, mask, unbiased=False)
     whitened = (values - mean) * torch.rsqrt(var + 1e-8)
     if not shift_mean:
         whitened += mean
