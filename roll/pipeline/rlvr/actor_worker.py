@@ -83,7 +83,7 @@ class ActorWorker(BaseActorWorker):
         loss = -torch.min(surr1, surr2)
 
         if self.pipeline_config.dual_clip_loss:
-            dual_clip_loss = -torch.max(-loss, (1 + self.pipeline_config.pg_clip * 2) * advantages)
+            dual_clip_loss = -torch.max(-loss, (1 + (self.pipeline_config.dual_clip_coef * 2 if self.pipeline_config.dual_clip_coef is not None else self.pipeline_config.pg_clip * 2)) * advantages)
             loss = torch.where(advantages < 0, dual_clip_loss, loss)
 
         if self.pipeline_config.train_infer_correction.is_weight.enabled:
