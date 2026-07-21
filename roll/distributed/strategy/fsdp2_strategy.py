@@ -57,7 +57,7 @@ from roll.utils.fsdp_utils import (
     register_experts_forward_in_ExpertsInterface,
     set_use_grouped_mm,
 )
-from roll.utils.functionals import append_to_dict, log_probs_from_logits
+from roll.utils.functionals import append_to_dict, log_probs_from_logits, materialize_metric_values
 from roll.utils.logging import get_logger
 from roll.utils.offload_states import OffloadStateType
 from roll.utils.constants import IGNORE_INDEX
@@ -1642,7 +1642,6 @@ class FSDP2TrainStrategy(FSDP2InferStrategy, TrainStrategy):
                 )
 
                 loss, loss_reduced = loss_func(data, logits)
-                append_to_dict(metrics, loss_reduced)
 
                 if self.worker_config.apply_loss_scale:
                     loss *= loss_scale
@@ -1653,6 +1652,11 @@ class FSDP2TrainStrategy(FSDP2InferStrategy, TrainStrategy):
                     self.scaler.scale(loss).backward()
                 else:
                     loss.backward()
+
+                # Materialize metric tensors to floats AFTER backward so the
+                # CUDA->CPU sync happens after backward rather than between
+                # forward and backward (loss_func returns detached tensors).
+                append_to_dict(metrics, materialize_metric_values(loss_reduced))
 
             if sync_boundary:
                 if self.scaler is not None:
