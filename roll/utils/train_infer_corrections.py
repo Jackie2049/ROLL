@@ -85,32 +85,42 @@ def compute_train_infer_correction(
     if global_valid_tokens is None:
         global_valid_tokens = _infer_global_valid_tokens_from_mask(base_mask)
 
-    stats = _compute_all_granularity(
+    _all_stats = _compute_all_granularity(
         old_log_probs=old_log_probs,
         infer_log_probs=infer_log_probs,
         response_mask=base_mask,
     )
-    ratio = stats["ratio"]
-    diff = stats["diff"]
+    ratio = {}
+    diff = {}
 
-    # Always record ratio and diff metrics at all granularities for monitoring
-    for agg in ["token", "geometric", "sequence", "segment"]:
-        metrics[f"actor/train_infer_ratio_{agg}_mean@sum"] = agg_loss(
-            loss_mat=ratio[agg],
-            loss_mask=base_mask,
-            loss_agg_mode="seq-mean-token-mean",
-            global_valid_samples=global_valid_samples,
-        ).detach().item()
-        metrics[f"actor/train_infer_diff_{agg}_mean@sum"] = agg_loss(
-            loss_mat=diff[agg],
-            loss_mask=base_mask,
-            loss_agg_mode="seq-mean-token-mean",
-            global_valid_samples=global_valid_samples,
-        ).detach().item()
+    def _ratio(agg):
+        if agg not in ratio:
+            ratio[agg] = _all_stats["ratio"][agg]
+        return ratio[agg]
+
+    def _diff(agg):
+        if agg not in diff:
+            diff[agg] = _all_stats["diff"][agg]
+        return diff[agg]
+
+    if cfg.record_all_granularity_metrics:
+        for agg in ["token", "geometric", "sequence", "segment"]:
+            metrics[f"actor/train_infer_ratio_{agg}_mean@sum"] = agg_loss(
+                loss_mat=_ratio(agg),
+                loss_mask=base_mask,
+                loss_agg_mode="seq-mean-token-mean",
+                global_valid_samples=global_valid_samples,
+            ).detach().item()
+            metrics[f"actor/train_infer_diff_{agg}_mean@sum"] = agg_loss(
+                loss_mat=_diff(agg),
+                loss_mask=base_mask,
+                loss_agg_mode="seq-mean-token-mean",
+                global_valid_samples=global_valid_samples,
+            ).detach().item()
 
     # 1) Importance Sampling (IS) Weight Handling
     if cfg.is_weight.enabled:
-        is_weight = ratio[cfg.is_weight.weight_type]
+        is_weight = _ratio(cfg.is_weight.weight_type)
         ub = cfg.is_weight.upper_bound
         if ub is not None:
             # Log the fraction of weights clipped due to upper bound
@@ -125,7 +135,7 @@ def compute_train_infer_correction(
         if cfg.is_weight.detach:
             is_weight = is_weight.detach()
     else:
-        is_weight = torch.ones_like(ratio["token"]).detach()
+        is_weight = torch.ones_like(_ratio("token")).detach()
 
     # 2) Apply Filters (if enabled)
     filter_mask = torch.ones_like(base_mask)
@@ -138,7 +148,7 @@ def compute_train_infer_correction(
 
         # --- Ratio-based Filter ---
         if f.ratio_enabled:
-            m_ratio = (ratio[agg] >= f.ratio_low).float() * (ratio[agg] <= f.ratio_high).float()
+            m_ratio = (_ratio(agg) >= f.ratio_low).float() * (_ratio(agg) <= f.ratio_high).float()
 
             # Log pass rate of this filter over currently active tokens
             metrics[f"actor/train_infer_{agg}_ratio_mask_mean@sum"] = agg_loss(
@@ -152,7 +162,7 @@ def compute_train_infer_correction(
 
         # --- Difference-based Filter ---
         if f.diff_enabled:
-            m_diff = (diff[agg] >= f.diff_low).float() * (diff[agg] <= f.diff_high).float()
+            m_diff = (_diff(agg) >= f.diff_low).float() * (_diff(agg) <= f.diff_high).float()
 
             # Log pass rate of this filter
             metrics[f"actor/train_infer_{agg}_diff_mask_mean@sum"] = agg_loss(
