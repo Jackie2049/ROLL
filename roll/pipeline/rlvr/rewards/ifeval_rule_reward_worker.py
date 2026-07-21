@@ -631,6 +631,10 @@ class GeneralRuleRewardWorker(Worker):
                     result = False
             else:
                 self.logger.warning(f"Unknown tag: {tag}")
+                # Unknown tag: no reward signal; skip, consistent with the
+                # func_name-missing branch above (also sets 0.0 and continue).
+                results[i] = 0.0
+                continue
 
             # 将结果转为 float: bool -> (1.0/0.0), 数值 -> float(...), 其他结构 -> bool(...)
             if isinstance(result, bool):
