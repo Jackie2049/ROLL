@@ -477,6 +477,13 @@ class TrainInferCorrectionConfig:
         default_factory=list,
         metadata={"help": "A list of filter rules applied sequentially to response_mask."},
     )
+    record_all_granularity_metrics: bool = field(
+        default=True,
+        metadata={"help": "If False, skip computing the token/geometric/sequence/segment ratio and "
+                          "diff variants that are not referenced by is_weight/filters, and skip logging "
+                          "their monitoring metrics. Set False to avoid the extra ~8 tensor computations "
+                          "and per-microbatch .item() syncs when train-infer correction is not in use."},
+    )
 
 @dataclass
 class PPOConfig(BaseConfig):
