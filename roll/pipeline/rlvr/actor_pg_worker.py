@@ -334,7 +334,7 @@ class ActorPGWorker(ActorWorker):
         """
         计算CISPO (Clipped Importance Sampling Policy Optimization) 损失
 
-        根据论文: https://arxiv.org/abs/2503.14286
+        根据论文: https://arxiv.org/abs/2506.08095 (MiniMax-M1)
         CISPO使用截断的重要性采样权重, 同时使用stop-gradient操作来稳定训练
 
         公式: J_CISPO(θ) = E[sg(r̂_t(θ)) * Â_t * log π_θ(a_t|s_t)]
