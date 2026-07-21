@@ -39,7 +39,7 @@ from roll.platforms import current_platform
 
 try:
     from sglang.srt.hf_transformers_utils import get_tokenizer
-except:
+except ImportError:
     from sglang.srt.utils.hf_transformers_utils import get_tokenizer
 
 

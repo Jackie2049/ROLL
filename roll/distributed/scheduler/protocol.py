@@ -28,7 +28,7 @@ logger = get_logger()
 
 try:
     tensordict.set_lazy_legacy(False).set()
-except:
+except Exception:
     pass
 
 
