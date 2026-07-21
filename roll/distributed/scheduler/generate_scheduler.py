@@ -748,7 +748,10 @@ class DynamicSamplingScheduler(RolloutMockMixin):
             while True:
                 try:
                     prompt_id = await self.replay_buffer.poll()
-                except:
+                except (asyncio.CancelledError, Exception):
+                    # poll() raises CancelledError as a shutdown signal; catch it
+                    # explicitly instead of a bare except, so we do not swallow
+                    # SystemExit/KeyboardInterrupt.
                     logger.info(f"stop sending_request coroutine")
                     break
                 task = tg.create_task(RolloutContext.process_new_prompt(scheduler=self, prompt_id=prompt_id))
