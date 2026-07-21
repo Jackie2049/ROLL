@@ -185,7 +185,7 @@ def apply_fsdp2(model, fsdp_kwargs, moe_fsdp_kwargs, config, is_lora=False):
         from roll.third_party.fsdp2.qwen3_moe_patch import qwen3_moe_forward
 
         Qwen3MoeSparseMoeBlock.forward = qwen3_moe_forward
-        print("[apply_fsdp2] Applied expert patch for Qwen3MoeSparseMoeBlock")
+        logger.info("[apply_fsdp2] Applied expert patch for Qwen3MoeSparseMoeBlock")
 
     default_transformer_cls_names_to_wrap = getattr(model, "_no_split_modules", None)
     fsdp_transformer_layer_cls_to_wrap = config.get("wrap_policy", {}).get(
@@ -244,7 +244,7 @@ def apply_fsdp2(model, fsdp_kwargs, moe_fsdp_kwargs, config, is_lora=False):
                 moe_block = [moe_block]
             if moe_block is not None and module.__class__.__name__ in moe_block:
                 moe_modules.append(module)
-                print("[apply_fsdp2] Wrapped MoE expert module: ", name, module.__class__.__name__)
+                logger.info(f"[apply_fsdp2] Wrapped MoE expert module: {name} {module.__class__.__name__}")
 
         # If `wrap_embeddings` is enabled, embeddings are handled explicitly below to avoid double wrapping.
         if module.__class__.__name__ in fsdp_transformer_layer_cls_to_wrap or (
