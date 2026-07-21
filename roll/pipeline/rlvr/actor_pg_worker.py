@@ -192,15 +192,15 @@ class ActorPGWorker(ActorWorker):
             "ppo_ratio_high_clipfrac": agg_loss(loss_mat=clipped_high,
                            loss_mask=final_response_mask,
                            loss_agg_mode='token-mean',
-                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach().item(),
+                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach(),
             "ppo_ratio_low_clipfrac": agg_loss(loss_mat=clipped_low,
                            loss_mask=final_response_mask,
                            loss_agg_mode='token-mean',
-                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach().item(),
+                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach(),
             "ppo_ratio_clipfrac": agg_loss(loss_mat=clipped,
                            loss_mask=final_response_mask,
                            loss_agg_mode='token-mean',
-                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach().item(),
+                           batch_num_tokens=batch_num_tokens['final_response_mask'],).detach(),
         })
 
         return loss
@@ -242,9 +242,9 @@ class ActorPGWorker(ActorWorker):
         self._cached_metrics.update({
             "tis_lower_bound": tis_lower_bound,
             "tis_upper_bound": tis_upper_bound,
-            "tis_lower_clipfrac": lower_clipped.mean().detach().item(),
-            "tis_upper_clipfrac": upper_clipped.mean().detach().item(),
-            "tis_total_clipfrac": total_clipped.mean().detach().item(),
+            "tis_lower_clipfrac": lower_clipped.mean().detach(),
+            "tis_upper_clipfrac": upper_clipped.mean().detach(),
+            "tis_total_clipfrac": total_clipped.mean().detach(),
             "tis_clipped_ratio": clipped_ratio.detach(),
         })
 
@@ -281,10 +281,10 @@ class ActorPGWorker(ActorWorker):
 
         if not self._topr_sample_logged:
             total_samples = len(scores)
-            positive_count = positive_mask.sum().item()
-            negative_count = negative_mask.sum().item()
+            positive_count = positive_mask.sum().detach()
+            negative_count = negative_mask.sum().detach()
             self.logger.info(f"TOPR样本分布 - 总样本: {total_samples}, 正样本: {positive_count} ({positive_count/total_samples*100:.1f}%), 负样本: {negative_count} ({negative_count/total_samples*100:.1f}%)")
-            self.logger.info(f"TOPR奖励统计 - 平均: {scores.mean().item():.4f}, 标准差: {scores.std().item():.4f}, 最大: {scores.max().item():.4f}, 最小: {scores.min().item():.4f}")
+            self.logger.info(f"TOPR奖励统计 - 平均: {scores.mean().detach():.4f}, 标准差: {scores.std().detach():.4f}, 最大: {scores.max().detach():.4f}, 最小: {scores.min().detach():.4f}")
             self.logger.info(f"TOPR权重配置 - 正样本权重: {positive_weight}, 负样本权重: {negative_weight}")
             self._topr_sample_logged = True
 
@@ -317,15 +317,15 @@ class ActorPGWorker(ActorWorker):
             "topr_weighted_negative_loss": weighted_negative_loss,
             "topr_positive_weight": positive_weight,
             "topr_negative_weight": negative_weight,
-            "topr_positive_samples": positive_mask.sum().detach().item(),
-            "topr_negative_samples": negative_mask.sum().detach().item(),
-            "topr_positive_ratio": (positive_mask.sum() / (positive_mask.size(0) + 1e-8)).detach().item(),
-            "topr_negative_ratio": (negative_mask.sum() / (negative_mask.size(0) + 1e-8)).detach().item(),
-            "topr_negative_lower_clipfrac": negative_lower_clipped.mean().detach().item(),
-            "topr_negative_upper_clipfrac": negative_upper_clipped.mean().detach().item(),
-            "topr_negative_total_clipfrac": negative_total_clipped.mean().detach().item(),
-            "topr_scores_mean": scores.mean().detach().item(),
-            "topr_scores_std": scores.std().detach().item(),
+            "topr_positive_samples": positive_mask.sum().detach(),
+            "topr_negative_samples": negative_mask.sum().detach(),
+            "topr_positive_ratio": (positive_mask.sum() / (positive_mask.size(0) + 1e-8)).detach(),
+            "topr_negative_ratio": (negative_mask.sum() / (negative_mask.size(0) + 1e-8)).detach(),
+            "topr_negative_lower_clipfrac": negative_lower_clipped.mean().detach(),
+            "topr_negative_upper_clipfrac": negative_upper_clipped.mean().detach(),
+            "topr_negative_total_clipfrac": negative_total_clipped.mean().detach(),
+            "topr_scores_mean": scores.mean().detach(),
+            "topr_scores_std": scores.std().detach(),
         })
 
         return topr_loss
@@ -390,16 +390,16 @@ class ActorPGWorker(ActorWorker):
             "cispo_clip_lower": clip_lower,
             "cispo_clip_upper": clip_upper,
             "cispo_use_unified_mask": float(use_unified_mask),
-            "cispo_lower_clipfrac": lower_clipped.mean().detach().item(),
-            "cispo_upper_clipfrac": upper_clipped.mean().detach().item(),
-            "cispo_total_clipfrac": total_clipped.mean().detach().item(),
+            "cispo_lower_clipfrac": lower_clipped.mean().detach(),
+            "cispo_upper_clipfrac": upper_clipped.mean().detach(),
+            "cispo_total_clipfrac": total_clipped.mean().detach(),
             "cispo_clipped_ratio": clipped_ratio.detach(),
         }
         if use_unified_mask:
             cispo_metrics.update({
-                "cispo_masked_positive_tokens": mask_positive.float().mean().detach().item(),
-                "cispo_masked_negative_tokens": mask_negative.float().mean().detach().item(),
-                "cispo_kept_tokens": token_mask.float().mean().detach().item(),
+                "cispo_masked_positive_tokens": mask_positive.float().mean().detach(),
+                "cispo_masked_negative_tokens": mask_negative.float().mean().detach(),
+                "cispo_kept_tokens": token_mask.float().mean().detach(),
             })
 
         self._cached_metrics.update(cispo_metrics)
@@ -424,16 +424,16 @@ class ActorPGWorker(ActorWorker):
 
         # 计算并缓存指标
         log_ratio = torch.log(ratio + 1e-8)
-        policy_grad_magnitude = (advantages * log_ratio).abs().mean().item()
-        kl_reg_magnitude = (tau * log_ratio.pow(2) * 0.5).mean().item()
+        policy_grad_magnitude = (advantages * log_ratio).abs().mean().detach()
+        kl_reg_magnitude = (tau * log_ratio.pow(2) * 0.5).mean().detach()
 
         kimi15_loss = - advantages * log_probs + tau * 0.5 * (log_probs - old_log_probs).pow(2)
 
         self._cached_metrics.update({
             "kimi15_tau": tau,
-            "kimi15_log_ratio_mean": log_ratio.mean().item(),
-            "kimi15_log_ratio_std": log_ratio.std().item(),
-            "kimi15_log_ratio_abs_mean": log_ratio.abs().mean().item(),
+            "kimi15_log_ratio_mean": log_ratio.mean().detach(),
+            "kimi15_log_ratio_std": log_ratio.std().detach(),
+            "kimi15_log_ratio_abs_mean": log_ratio.abs().mean().detach(),
             "kimi15_policy_grad_magnitude": policy_grad_magnitude,
             "kimi15_kl_reg_magnitude": kl_reg_magnitude,
             "kimi15_reg_ratio": kl_reg_magnitude / (policy_grad_magnitude + 1e-8),
@@ -455,27 +455,27 @@ class ActorPGWorker(ActorWorker):
             "actor/ratio_mean@sum": agg_loss(loss_mat=ratio,
                            loss_mask=response_mask,
                            loss_agg_mode='seq-mean-token-mean',
-                           global_valid_samples=global_valid_samples['final_response_mask'],).detach().item(),
-            "actor/ratio_max@max": torch.max(ratio * response_mask).detach().item(),
-            "actor/ratio_min@min": torch.min(ratio * response_mask + (1 - response_mask) * 1e10).detach().item(),
-            "actor/pg_loss@sum": cached["original_pg_loss"].detach().item(),
-            "actor/weighted_pg_loss@sum": cached["weighted_pg_loss"].detach().item(),
-            "actor/kl_loss@sum": cached["kl_loss"].detach().item(),
-            "actor/total_loss@sum": cached["total_loss"].detach().item(),
+                           global_valid_samples=global_valid_samples['final_response_mask'],).detach(),
+            "actor/ratio_max@max": torch.max(ratio * response_mask).detach(),
+            "actor/ratio_min@min": torch.min(ratio * response_mask + (1 - response_mask) * 1e10).detach(),
+            "actor/pg_loss@sum": cached["original_pg_loss"].detach(),
+            "actor/weighted_pg_loss@sum": cached["weighted_pg_loss"].detach(),
+            "actor/kl_loss@sum": cached["kl_loss"].detach(),
+            "actor/total_loss@sum": cached["total_loss"].detach(),
             "actor/approxkl@sum": agg_loss(loss_mat=cached["approxkl"], loss_mask=response_mask,
                                        loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                        batch_num_tokens=batch_num_tokens['response_mask'],
-                                       global_valid_samples=global_valid_samples['response_mask'],).detach().item(),
+                                       global_valid_samples=global_valid_samples['response_mask'],).detach(),
             "actor/policykl@sum": agg_loss(loss_mat=cached["policykl"], loss_mask=response_mask,
                                        loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                        batch_num_tokens=batch_num_tokens['response_mask'],
-                                       global_valid_samples=global_valid_samples['response_mask'],).detach().item(),
-            "actor/valid_samples@sum": cached["valid_samples"].sum().detach().item(),
+                                       global_valid_samples=global_valid_samples['response_mask'],).detach(),
+            "actor/valid_samples@sum": cached["valid_samples"].sum().detach(),
             "actor/total_samples@sum": float(cached["valid_samples"].size(0)),
-            "actor/valid_sample_ratio": (cached["valid_samples"].sum() / cached["valid_samples"].size(0)).detach().item(),
-            "actor/sample_weights_mean": cached["sample_weights"].mean().detach().item(),
-            "actor/sample_weights_min": cached["sample_weights"].min().detach().item(),
-            "actor/sample_weights_max": cached["sample_weights"].max().detach().item(),
+            "actor/valid_sample_ratio": (cached["valid_samples"].sum() / cached["valid_samples"].size(0)).detach(),
+            "actor/sample_weights_mean": cached["sample_weights"].mean().detach(),
+            "actor/sample_weights_min": cached["sample_weights"].min().detach(),
+            "actor/sample_weights_max": cached["sample_weights"].max().detach(),
         }
 
         # 根据PG变体添加特定指标
@@ -496,7 +496,7 @@ class ActorPGWorker(ActorWorker):
                 "actor/tis_total_clipfrac": cached["tis_total_clipfrac"],
                 "actor/tis_clipped_ratio_mean@sum": agg_loss(loss_mat=cached["tis_clipped_ratio"], loss_mask=response_mask,
                                        loss_agg_mode='seq-mean-token-mean',
-                                       global_valid_samples=global_valid_samples['response_mask'],).detach().item(),
+                                       global_valid_samples=global_valid_samples['response_mask'],).detach(),
                 "actor/tis_lower_bound": cached["tis_lower_bound"],
                 "actor/tis_upper_bound": cached["tis_upper_bound"],
             }
@@ -508,21 +508,21 @@ class ActorPGWorker(ActorWorker):
                 "actor/topr_positive_loss": agg_loss(loss_mat=cached["topr_positive_loss"], loss_mask=response_mask,
                                                      loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                                      batch_num_tokens=batch_num_tokens['response_mask'],
-                                                     global_valid_samples=global_valid_samples['response_mask'],).item(),
+                                                     global_valid_samples=global_valid_samples['response_mask'],).detach(),
                 "actor/topr_negative_loss": agg_loss(loss_mat=cached["topr_negative_loss"], loss_mask=response_mask,
                                                      loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                                      batch_num_tokens=batch_num_tokens['response_mask'],
-                                                     global_valid_samples=global_valid_samples['response_mask'],).item(),
+                                                     global_valid_samples=global_valid_samples['response_mask'],).detach(),
                 "actor/topr_weighted_positive_loss": agg_loss(loss_mat=cached["topr_weighted_positive_loss"],
                                                               loss_mask=response_mask,
                                                               loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                                               batch_num_tokens=batch_num_tokens['response_mask'],
-                                                              global_valid_samples=global_valid_samples['response_mask'],).item(),
+                                                              global_valid_samples=global_valid_samples['response_mask'],).detach(),
                 "actor/topr_weighted_negative_loss": agg_loss(loss_mat=cached["topr_weighted_negative_loss"],
                                                               loss_mask=response_mask,
                                                               loss_agg_mode=self.pipeline_config.loss_agg_mode,
                                                               batch_num_tokens=batch_num_tokens['response_mask'],
-                                                              global_valid_samples=global_valid_samples['response_mask'],).item()
+                                                              global_valid_samples=global_valid_samples['response_mask'],).detach()
             }
 
             topr_metrics = {
@@ -548,7 +548,7 @@ class ActorPGWorker(ActorWorker):
             }
 
             # 特殊处理需要计算的指标
-            cispo_metrics["actor/cispo_clipped_ratio_mean"] = masked_mean(cached["cispo_clipped_ratio"], response_mask, dim=-1).mean().item()
+            cispo_metrics["actor/cispo_clipped_ratio_mean"] = masked_mean(cached["cispo_clipped_ratio"], response_mask, dim=-1).mean().detach()
             base_metrics.update(cispo_metrics)
 
         elif pg_variant == 'kimi15':
