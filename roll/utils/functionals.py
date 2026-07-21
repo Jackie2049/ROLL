@@ -173,8 +173,11 @@ class RunningMoments:
 
 def compute_clip_fraction(values: torch.Tensor, clip_max: float, clip_min: float):
     numel = values.numel()
-    num_clipped = (values > clip_max).sum().item() + (values < clip_min).sum().item()
-    clipfrac = num_clipped / numel if numel > 0 else 0.0
+    if numel == 0:
+        return 0.0
+    # Single CUDA->CPU sync: combine both masks before .item().
+    num_clipped = ((values > clip_max) | (values < clip_min)).sum().item()
+    clipfrac = num_clipped / numel
     return clipfrac
 
 
