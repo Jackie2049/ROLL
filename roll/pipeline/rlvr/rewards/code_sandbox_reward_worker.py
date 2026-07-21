@@ -649,7 +649,9 @@ def run_io_tests(extracted_code: str, test_cases: List[Dict], func_name: str = N
     }
     res, metadata = codegen_check_correctness(evaluation_sample, extracted_code, timeout=timeout, debug=True)
     
-    all_passed = int(all(x == 1 for x in res))
+    # all([]) is True, which would mark an untested sample as fully correct.
+    # Require at least one test result before awarding a pass.
+    all_passed = int(len(res) > 0 and all(x == 1 for x in res))
     
     return all_passed, metadata
 
