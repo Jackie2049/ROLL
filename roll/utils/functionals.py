@@ -212,18 +212,42 @@ def compute_approx_kl(
 
 
 def log_probs_from_logits(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-    logits = logits.float()
-    log_probs = F.log_softmax(logits, dim=-1)
-    log_probs_labels = log_probs.gather(dim=-1, index=labels.unsqueeze(-1))
-    return log_probs_labels.squeeze(-1)
+    # Per-token log-probs computed in fp32 for numerical equivalence with the
+    # original ``logits.float()`` path, but chunked along the flattened batch to
+    # avoid materializing a full fp32 copy of the [B, T, V] logits at once. For
+    # large vocabularies (V up to 128k+) this bounds the transient fp32 buffer to
+    # one chunk instead of the whole tensor.
+    out = torch.empty_like(labels, dtype=torch.float32, device=logits.device)
+    flat_logits = logits.reshape(-1, logits.size(-1))
+    flat_labels = labels.reshape(-1)
+    flat_out = out.view(-1)
+    chunk = max(1, 8192 * 8192 // max(1, logits.size(-1)))  # ~64M-element fp32 budget per chunk
+    for start in range(0, flat_logits.size(0), chunk):
+        zc = flat_logits[start : start + chunk].float()
+        lp = F.log_softmax(zc, dim=-1)
+        flat_out[start : start + chunk] = lp.gather(
+            dim=-1, index=flat_labels[start : start + chunk].unsqueeze(-1)
+        ).squeeze(-1)
+    return out
 
 
 def entropy_from_logits(logits: torch.Tensor):
-    """Calculate entropy from logits."""
-    logits = logits.float()
-    pd = torch.nn.functional.softmax(logits, dim=-1)
-    entropy = torch.logsumexp(logits, dim=-1) - torch.sum(pd * logits, dim=-1)
-    return entropy
+    """Calculate entropy from logits, chunked in fp32.
+
+    Entropy H = logsumexp(z) - sum(softmax(z) * z). The previous implementation
+    upcast the entire [B, T, V] tensor to fp32 (``logits.float()``), doubling the
+    activation memory for large vocabularies. We keep the same fp32 math but
+    process the flattened batch in chunks, so only one chunk is fp32 at a time.
+    """
+    flat = logits.reshape(-1, logits.size(-1))
+    out = torch.empty(flat.size(0), dtype=torch.float32, device=logits.device)
+    chunk = max(1, 8192 * 8192 // max(1, logits.size(-1)))  # ~64M-element fp32 budget per chunk
+    for start in range(0, flat.size(0), chunk):
+        zc = flat[start : start + chunk].float()
+        lse = torch.logsumexp(zc, dim=-1)
+        pd = torch.nn.functional.softmax(zc, dim=-1)
+        out[start : start + chunk] = lse - torch.sum(pd * zc, dim=-1)
+    return out.view(logits.size(0), logits.size(1)) if logits.dim() == 3 else out.view(logits.shape[:-1])
 
 
 def agg_loss(loss_mat: torch.Tensor, loss_mask: torch.Tensor, loss_agg_mode: str, batch_num_tokens: int = None,
