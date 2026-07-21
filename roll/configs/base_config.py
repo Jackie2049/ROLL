@@ -524,7 +524,7 @@ class PPOConfig(BaseConfig):
     value_clip: Optional[float] = field(
         default=None, metadata={"help": "Range for clipping values in loss calculation"}
     )
-    kl_penalty: Literal["kl", "abs", "mse", "full"] = field(
+    kl_penalty: Literal["kl", "abs", "mse", "full", "k3"] = field(
         default="kl",
         metadata={
             "help": "kl penalty options: 'kl': model_logp - ref_logp, 'abs': abs(kl), 'mse': "
@@ -567,6 +567,10 @@ class PPOConfig(BaseConfig):
     )
     use_kl_loss: bool = field(default=False, metadata={"help": "Use kl loss"})
     kl_loss_coef: float = field(default=0, metadata={"help": "Loss coefficient for kl loss"})
+    kl_loss_penalty: Literal["kl", "abs", "mse", "full", "k3"] = field(
+        default="k3",
+        metadata={"help": "KL estimator used inside the actor loss (compute_approx_kl for the kl_loss term). Defaults to k3 to preserve prior behavior."},
+    )
     entropy_loss_coef: float = field(default=0, metadata={"help": "Loss coefficient for entropy loss"})
     loss_agg_mode: Literal["token-mean", "seq-mean-token-sum", "seq-mean-token-mean", "seq-mean-token-sum-norm"] = (
         field(default="seq-mean-token-mean", metadata={"help": "Loss aggregation mode"})
