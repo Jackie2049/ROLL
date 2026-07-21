@@ -27,7 +27,7 @@ class StepEnvManager(TrajEnvManager):
         env_instruction = rollout_cache.history[0]["env_instruction"]
         sar_history = []
         for history_step, entry in enumerate(memory_history):
-            action = entry.get('action_content', entry.get('action_content', entry.get('llm_response')))
+            action = entry.get('action_content', entry.get('action', entry.get('llm_response')))
             action_is_valid = entry['metrics'].get("action_is_valid", True)
             if not action_is_valid:
                 action += "(IMPORTANT TIPS: this action is not valid, your new response *must* strictly adhere to the format according to env instructions.)"
