@@ -1670,7 +1670,10 @@ class FSDP2TrainStrategy(FSDP2InferStrategy, TrainStrategy):
                         logger.warning(f"WARN: rank {dist.get_rank()} grad_norm is not finite: {grad_norm}")
                     else:
                         self.optimizer.step()
-                    self.scheduler.step()
+                        # Only advance the LR schedule when an optimizer step
+                        # actually happened, so a skipped (non-finite) step does
+                        # not silently consume an LR-decay increment.
+                        self.scheduler.step()
                     self.optimizer.zero_grad(set_to_none=True)
 
 
