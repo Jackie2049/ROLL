@@ -117,6 +117,20 @@ def divide_by_chunk_size(
     return split_data
 
 
+
+def materialize_metric_values(metrics: Dict) -> Dict:
+    """Convert tensor metric values to Python floats.
+
+    RL loss functions accumulate many per-microbatch metric tensors. Calling
+    ``.item()`` on each one inside the loss function (before backward) forces a
+    CUDA->CPU sync between forward and backward. By returning the detached
+    tensors instead and materializing them after ``loss.backward()``, the sync
+    is deferred to after backward, letting forward+backward pipeline without
+    interruption. Non-tensor values (e.g. config scalars) are passed through.
+    """
+    return {k: (v.item() if isinstance(v, torch.Tensor) else v) for k, v in metrics.items()}
+
+
 def append_to_dict(data: Dict, new_data: Dict):
     for key, val in new_data.items():
         if key not in data:
@@ -173,8 +187,11 @@ class RunningMoments:
 
 def compute_clip_fraction(values: torch.Tensor, clip_max: float, clip_min: float):
     numel = values.numel()
-    num_clipped = (values > clip_max).sum().item() + (values < clip_min).sum().item()
-    clipfrac = num_clipped / numel if numel > 0 else 0.0
+    if numel == 0:
+        return 0.0
+    # Single CUDA->CPU sync: combine both masks before .item().
+    num_clipped = ((values > clip_max) | (values < clip_min)).sum().item()
+    clipfrac = num_clipped / numel
     return clipfrac
 
 

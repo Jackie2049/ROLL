@@ -76,7 +76,7 @@ from roll.utils.constants import (
 )
 from roll.utils.context_managers import disable_gradients
 from roll.utils.dynamic_batching import make_micro_batch_iter_for_dynamic_batching
-from roll.utils.functionals import adjust_sequence_length, append_to_dict, reduce_metrics
+from roll.utils.functionals import adjust_sequence_length, append_to_dict, reduce_metrics, materialize_metric_values
 from roll.utils.logging import get_logger
 from roll.utils.offload_states import OffloadStateType, clear_memory
 from roll.utils.sequence_packing import make_micro_batch_iter_for_sequence_packing, restore_results_order
@@ -638,6 +638,7 @@ class MegatronInferStrategy(InferenceStrategy):
                         single_data.batch[key] = adjust_sequence_length(val, full_seq_len, self.seq_length, pad_value=IGNORE_INDEX
                                                                   if key in {'labels', 'labels_for_loss'} else 0)
                     loss, metrics = loss_func(single_data, single_output_tensor)
+                    metrics = materialize_metric_values(metrics)
                     loss_result += loss
                     for key, val in metrics.items():
                         if isinstance(val, torch.Tensor):
@@ -653,6 +654,7 @@ class MegatronInferStrategy(InferenceStrategy):
         else:
             def loss_wrapper(output_tensor):
                 loss, metrics = loss_func(data, output_tensor)
+                metrics = materialize_metric_values(metrics)
                 if self.worker_config.apply_loss_scale:
                     loss *= data.meta_info['loss_scale']
                 return loss, metrics
